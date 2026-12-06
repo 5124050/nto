@@ -1,0 +1,37 @@
+vision:
+  image_topic: /front_camera/image_raw
+  camera_info_topic: /front_camera/camera_info
+  output_topic: /insulators
+  map_frame: aruco_map
+  min_confidence: 0.35
+  publish_period: 0.5
+  publish_image: false
+
+flight:
+  mavros_wait: 20 # /mavros/state,
+  takeoff_alt: 2.5
+  inspect_alt: 2.0
+  hover_time: 3.0
+  min_confidence: 0.35
+  arrival_tol: 0.4
+  start_pos: [0.0, 0.0, 0.0]
+
+  # Safe area of the generated 12x12 ArUco map (0.8 m step, 1 m margin).
+  map_min_x: 1.0
+  map_max_x: 7.8
+  map_min_y: 1.0
+  map_max_y: 7.8
+
+  auto_start: false          # true: take off immediately; false: wait for web UI "Start"
+  control_topic: /mission/control
+
+  search_step: 3.0
+  search_radius: 15.0
+  search_patience: 20
+  inspect_offset: 2.0
+  inspect_yaw_mode: auto     # auto | fixed
+  inspect_yaw_fixed: 0.0
+
+nodes:
+  restart_vision: true
+  restart_flight: false

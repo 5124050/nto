@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+
+# Build products
+build/
+devel/
+install/
+logs/
+
+# Generated / local artefacts
+out.*
+*.bag
+*.mp4
+*.avi
+*.mov
+
+# Local duplicates
+insulator_vision/webapp/server (1).py
+
+# Gazebo / model backups
+*.sdf.orig

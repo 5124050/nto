@@ -1,0 +1,35 @@
+<launch>
+    <node name="flight_inspector" pkg="insulator_vision"
+          type="flight_inspector_node.py" output="screen">
+        <param name="takeoff_alt" value="2.5" />
+        <param name="inspect_alt" value="2.0" />
+        <param name="hover_time" value="3.0" />
+        <param name="min_confidence" value="0.35" />
+        <param name="arrival_tol" value="0.4" />
+        <param name="start_pos" value="[0.0, 0.0, 0.0]" />
+        <param name="map_min_x" value="1.0" />
+        <param name="map_max_x" value="7.8" />
+        <param name="map_min_y" value="1.0" />
+        <param name="map_max_y" value="7.8" />
+        <param name="auto_start" value="false" />
+        <param name="control_topic" value="/mission/control" />
+
+        <param name="search_step" value="3.0" />
+        <param name="search_radius" value="15.0" />
+        <param name="search_patience" value="4" />
+        <param name="inspect_offset" value="2.0" />
+        <param name="inspect_yaw_mode" value="auto" />
+        <param name="inspect_yaw_fixed" value="0.0" />
+    </node>
+
+    <node name="inspector" pkg="insulator_vision"
+          type="inspector_node" output="screen">
+        <param name="image_topic" value="/front_camera/image_raw" />
+        <param name="camera_info_topic" value="/front_camera/camera_info" />
+        <param name="output_topic" value="/insulators" />
+        <param name="map_frame" value="aruco_map" />
+        <param name="min_confidence" value="0.35" />
+        <param name="publish_period" value="0.5" />
+        <param name="publish_image" value="false" />
+    </node>
+</launch>
