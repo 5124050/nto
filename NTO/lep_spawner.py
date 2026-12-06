@@ -25,10 +25,10 @@ SPAWN_ANCHOR = "base"
 
 # Insulator attachment points (x, y, z) relative to pole anchor
 INSULATOR_OFFSETS = [
-    ( 0.6,  0.0, 1.0),   # 1: top right (front view)
-    (-0.6,  0.0, 1.0),   # 2: top left
-    (-0.6,  0.0, 0.7),   # 3: bottom left
-    ( 0.6,  0.0, 0.7),   # 4: bottom right
+    ( 0.6,  0.0, 1.03),  # 1: top right (front view), top at traverse bottom
+    (-0.6,  0.0, 1.03),  # 2: top left
+    (-0.6,  0.0, 0.73),  # 3: bottom left
+    ( 0.6,  0.0, 0.73),  # 4: bottom right
 ]
 
 SQUARE_OFFSET = (0.0, -0.25, 0.5)
