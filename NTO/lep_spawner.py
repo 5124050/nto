@@ -10,8 +10,8 @@ from gazebo_msgs.srv import SpawnModel, DeleteModel
 from geometry_msgs.msg import Pose
 
 # ------------------------- Configuration -------------------------
-MODELS_PATH = "/home/clover/catkin_ws/src/sitl_gazebo/models"
-ARUCO_MAP_PATH = "/home/clover/catkin_ws/src/clover/aruco_pose/map/aruco_map.txt"
+MODELS_PATH = os.path.expanduser("~/catkin_ws/src/sitl_gazebo/models")
+ARUCO_MAP_PATH = os.path.expanduser("~/catkin_ws/src/clover/aruco_pose/map/aruco_map.txt")
 
 MODEL_SCALES = {
     "LEP":          0.001,

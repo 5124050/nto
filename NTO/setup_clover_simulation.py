@@ -21,6 +21,7 @@ import shutil
 import subprocess
 
 import cv2
+import numpy as np
 
 # ------------------------- Configuration -------------------------
 CATKIN_WS = os.path.expanduser("~/catkin_ws")
@@ -91,7 +92,11 @@ def generate_aruco_textures():
     aruco_dict = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_250)
 
     for i in range(144):
-        marker_img = cv2.aruco.generateImageMarker(aruco_dict, i, 256)
+        if hasattr(cv2.aruco, "generateImageMarker"):
+            marker_img = cv2.aruco.generateImageMarker(aruco_dict, i, 256)
+        else:  # OpenCV < 4.5.4
+            marker_img = np.zeros((256, 256), dtype=np.uint8)
+            cv2.aruco.drawMarker(aruco_dict, i, 256, marker_img, 1)
         img_path = os.path.join(TEX_DIR, "marker_%d.png" % i)
         cv2.imwrite(img_path, marker_img)
 

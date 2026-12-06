@@ -649,9 +649,7 @@ rostopic pub -1 /mission/control std_msgs/String "data: 'start'"
   ArUco-карта.
 * Скрипт настройки рассчитан на стандартный образ Clover с
   `~/catkin_ws/src/clover` и `~/catkin_ws/src/sitl_gazebo`.
-* `lep_spawner.py` использует путь
-  `/home/clover/catkin_ws/src/sitl_gazebo/models`; для другого пользователя
-  поправьте `MODELS_PATH` в начале файла.
+* `lep_spawner.py` сохраняет эталон в `~/Desktop/lep_gt_spawned.json`.
 
 ---
 
