@@ -89,7 +89,9 @@ cd nto
 3. копирует модели ЛЭП в `~/catkin_ws/src/sitl_gazebo/models`;
 4. добавляет фронтальную камеру в `clover4.xacro`;
 5. добавляет статический TF `base_link → front_camera_optical`;
-6. включает ArUco в `clover.launch` и указывает ему карту `aruco_map.txt`.
+6. включает ArUco и VPE в `clover.launch` и указывает ему карту `aruco_map.txt`.
+   VPE нужен, потому что EKF2 в прошивке Clover использует vision position
+   и vision height.
 
 ```bash
 source /opt/ros/noetic/setup.bash
@@ -605,6 +607,32 @@ rostopic echo -n1 /aruco_map/map
 
 Мир Gazebo должен быть `clover_aruco.world`; он генерируется скриптом
 настройки.
+
+**Дрон армится, но не взлетает, в логе `primary EKF changed ... (filter fault)`
+и `Takeoff detected`.**
+
+`Takeoff detected` в PX4 — не доказательство реального взлёта. Если EKF
+потерял оценку, OFFBOARD-контроллер не выдаёт тягу, и дрон остаётся на земле.
+В симуляторе Clover EKF2 настроен на vision position/height, поэтому проверьте:
+
+```bash
+rostopic echo -n1 /mavros/local_position/pose
+rostopic echo -n1 /mavros/local_position/velocity_local
+rostopic echo -n1 /mavros/estimator_status
+rostopic echo -n1 /mavros/vision_pose/pose
+rostopic hz /main_camera/image_raw
+```
+
+`x/y/z` и `vx/vy/vz` должны быть конечными числами, `filter_fault_flags`
+должен быть `0`, а `/mavros/vision_pose/pose` — идти с частотой камеры.
+Если `vision_pose` пуст, включите `aruco_vpe=true` (это делает
+`setup_clover_simulation.py`) и убедитесь, что карта ArUco реально
+распознаётся: `rosrun tf tf_echo map aruco_map`.
+
+Если ArUco уже работает, но EKF всё равно падает в fault, проверьте
+`rostopic hz /mavros/imu/data` и `/clock`, а также real-time factor Gazebo.
+На слабой VM задайте `PX4_SIM_SPEED_FACTOR` равным фактическому real-time
+factor (например, `0.5`) и при необходимости `maintain_camera_rate:=true`.
 
 **Миссия не начинается после «Старт».**
 

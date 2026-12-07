@@ -7,7 +7,7 @@ The script makes five changes in the Clover catkin workspace:
 2. generates marker textures, a material script and a Gazebo world with those markers;
 3. copies the LEP / insulator / plate models into Gazebo's model path;
 4. adds a forward-looking inspection camera with a proper optical TF frame;
-5. enables the ArUco map in clover.launch and points it to aruco_map.txt.
+5. enables the ArUco map and VPE in clover.launch and points it to aruco_map.txt.
 
 Run it once after cloning the repository:
 
@@ -335,9 +335,21 @@ def enable_aruco():
             "</include>",
             '        <arg name="map" value="aruco_map.txt"/>\n    </include>')
 
+    # EKF2 in the Clover airframe uses vision position/height, so the map
+    # pose must be fed to MAVROS as VPE. Without this the EKF loses its
+    # position estimate after force_init and refuses to fly.
+    if 'name="aruco_vpe"' in block:
+        block = re.sub(
+            r'(<arg\s+name="aruco_vpe"\s+value=")[^"]*(")',
+            r'\1true\2', block)
+    else:
+        block = block.replace(
+            "</include>",
+            '        <arg name="aruco_vpe" value="true"/>\n    </include>')
+
     content = content[:match.start(1)] + block + content[match.end(1):]
     write_file(CLOVER_LAUNCH, content)
-    print("[OK] ArUco enabled, map file: " + ARUCO_MAP_NAME)
+    print("[OK] ArUco enabled, map file: " + ARUCO_MAP_NAME + ", VPE enabled")
 
 
 def main():
