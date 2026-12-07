@@ -85,10 +85,11 @@ cd nto
 
 1. генерирует карту ArUco **12 × 12** (маркеры 0.33 м, шаг 0.8 м, нижний левый
    угол в начале координат);
-2. генерирует текстуры маркеров и мир `clover_aruco.world`;
+2. генерирует текстуры маркеров, material-скрипт и мир `clover_aruco.world`;
 3. копирует модели ЛЭП в `~/catkin_ws/src/sitl_gazebo/models`;
 4. добавляет фронтальную камеру в `clover4.xacro`;
-5. добавляет статический TF `base_link → front_camera_optical`.
+5. добавляет статический TF `base_link → front_camera_optical`;
+6. включает ArUco в `clover.launch` и указывает ему карту `aruco_map.txt`.
 
 ```bash
 source /opt/ros/noetic/setup.bash
@@ -231,8 +232,8 @@ python3 ~/catkin_ws/src/nto/insulator_vision/webapp/server.py --port 8080
 | **Стоп** | публикует `stop`; обследование прерывается, дрон садится на текущем месте |
 | **Kill switch** | публикует `kill`; обследование прерывается, дрон дизармится |
 
-Карта и список обновляются автоматически из `/insulators`; сетка проводов
-берётся из `/aruco_map`.
+Карта и список обновляются автоматически из `/insulators`; границы карты
+берутся из `/aruco_map/map` (`aruco_pose/MarkerArray`).
 
 ### Шаг 8. Просмотр результатов
 
@@ -353,7 +354,7 @@ python3 webapp/server.py --mock --port 8080
 * `POST /api/mission` — команды `start`, `stop`, `kill`;
 * `--mock` — демо-данные без ROS.
 
-В ROS-режиме сервер подписывается на `/insulators`, `/aruco_map` и публикует
+В ROS-режиме сервер подписывается на `/insulators`, `/aruco_map/map` и публикует
 команды в `/mission/control`.
 
 ---
@@ -595,8 +596,12 @@ rosrun tf tf_echo base_link front_camera_optical
 
 ```bash
 ls -l ~/catkin_ws/src/clover/aruco_pose/map/aruco_map.txt
-rostopic echo -n1 /aruco_map
+rostopic echo -n1 /aruco_map/map
 ```
+
+`/aruco_map/map` — это `aruco_pose/MarkerArray`, а не `nav_msgs/OccupancyGrid`.
+Если топик пуст, ArUco-нода не запущена или не видит маркеры: проверьте
+`rostopic list | grep aruco`, `/main_camera/image_raw` и `clover.launch`.
 
 Мир Gazebo должен быть `clover_aruco.world`; он генерируется скриптом
 настройки.

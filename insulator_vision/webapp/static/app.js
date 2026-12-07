@@ -15,6 +15,7 @@
   const btnKill = document.getElementById("btn-kill");
 
   const STATUS_CLASS = { idle: "idle", running: "running", stopped: "stopped", killed: "killed" };
+  const STATUS_TEXT = { idle: "ожидание", running: "выполняется", stopped: "остановлено", killed: "аварийный стоп" };
   const COLORS = { ok: "#2e2e2e", wear: "#8a4b1f", defect: "#c62828", unknown: "#3a4652" };
 
   let state = { pylons: [], insulators: [], mission: { state: "idle" }, mode: "—", map: null };
@@ -200,7 +201,7 @@
   function apply(data) {
     state = data;
     const ms = (data.mission && data.mission.state) || "idle";
-    statusEl.textContent = ms;
+    statusEl.textContent = STATUS_TEXT[ms] || ms;
     statusEl.className = "badge " + (STATUS_CLASS[ms] || "idle");
     modeEl.textContent = data.mode;
 
@@ -210,8 +211,8 @@
     btnKill.disabled = !running;
 
     hintEl.textContent = state.pylons.length
-      ? `${state.pylons.length} / ${state.insulators.length}`
-      : "";
+      ? `${state.pylons.length} опор · ${state.insulators.length} изоляторов`
+      : "Ожидание данных миссии";
 
     renderTable();
     draw();

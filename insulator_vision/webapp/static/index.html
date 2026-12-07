@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title> — </title>
+  <title>Инспекция изоляторов — Clover</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,15 +11,15 @@
   <div class="brand">
     <div class="logo"></div>
     <div>
-      <h1> </h1>
-      <p class="sub"> · <span id="mode">—</span></p>
+      <h1>Инспекция ЛЭП</h1>
+      <p class="sub">Clover · <span id="mode">—</span></p>
     </div>
   </div>
 
   <div class="mission">
-    <span id="status" class="badge idle"></span>
-    <button id="btn-start" class="primary"></button>
-    <button id="btn-stop"></button>
+    <span id="status" class="badge idle">ожидание</span>
+    <button id="btn-start" class="primary">Старт</button>
+    <button id="btn-stop">Стоп</button>
     <button id="btn-kill" class="danger">Kill switch</button>
   </div>
 </header>
@@ -27,33 +27,33 @@
 <main>
   <section class="map-panel">
     <div class="panel-head">
-      <h2></h2>
+      <h2>Карта миссии</h2>
       <div class="legend">
-        <span><i class="dot ok"></i></span>
-        <span><i class="dot wear"></i></span>
-        <span><i class="dot defect"></i></span>
-        <span><i class="dot unknown"></i> </span>
+        <span><i class="dot ok"></i>Норма</span>
+        <span><i class="dot wear"></i>Износ</span>
+        <span><i class="dot defect"></i>Дефект</span>
+        <span><i class="dot unknown"></i>Неизвестно</span>
       </div>
     </div>
     <canvas id="map"></canvas>
-    <div class="hint" id="hint"> — </div>
+    <div class="hint" id="hint">Ожидание данных миссии</div>
   </section>
 
   <aside class="side">
     <div class="panel-head">
-      <h2></h2>
+      <h2>Изоляторы</h2>
       <span class="counter" id="counter">0 / 12</span>
     </div>
     <div class="table-wrap">
       <table id="tbl">
         <thead>
-          <tr><th></th><th>X, </th><th>Y, </th><th>#</th><th></th><th></th><th>Conf</th></tr>
+          <tr><th>Опора</th><th>X, м</th><th>Y, м</th><th>#</th><th>Цвет</th><th>Статус</th><th>Conf</th></tr>
         </thead>
         <tbody></tbody>
       </table>
     </div>
     <div class="pylons">
-      <h3></h3>
+      <h3>Опоры</h3>
       <ul id="pylons"></ul>
     </div>
   </aside>

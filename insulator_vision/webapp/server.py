@@ -5,7 +5,7 @@ Two modes:
   * --mock: no ROS, generates demo data;
   * default: ROS 1, subscribes to /insulators (JSON in std_msgs/String),
     publishes mission commands to /mission/control, reads the ArUco map
-    from /aruco_map (nav_msgs/OccupancyGrid).
+    from /aruco_map/map (aruco_pose/MarkerArray).
 
 Usage:
     python3 webapp/server.py --mock --port 8080
@@ -100,12 +100,12 @@ class RosBridge:
         self.cmd_pub = rospy.Publisher(args.control_topic, String, queue_size=10)
 
         try:
-            from nav_msgs.msg import OccupancyGrid
+            from aruco_pose.msg import MarkerArray
 
-            self.sub_map = rospy.Subscriber(args.map_topic, OccupancyGrid, self.on_map,
+            self.sub_map = rospy.Subscriber(args.map_topic, MarkerArray, self.on_map,
                                             queue_size=2)
-        except Exception:
-            pass
+        except Exception as exc:
+            rospy.logwarn("ArUco map is unavailable: %s", exc)
 
         self.thread = threading.Thread(target=rospy.spin, daemon=True)
         self.thread.start()
@@ -117,13 +117,28 @@ class RosBridge:
             pass
 
     def on_map(self, msg) -> None:
-        info = msg.info
+        markers = list(getattr(msg, "markers", []) or [])
+        if not markers:
+            with STATE.lock:
+                STATE.map_info = None
+            return
+
+        half = max(float(m.length) for m in markers) / 2.0
+        xs = [float(m.pose.position.x) for m in markers]
+        ys = [float(m.pose.position.y) for m in markers]
+        x0, x1 = min(xs) - half, max(xs) + half
+        y0, y1 = min(ys) - half, max(ys) + half
+
+        resolution = 0.05
+        width = max(1, int(math.ceil((x1 - x0) / resolution)))
+        height = max(1, int(math.ceil((y1 - y0) / resolution)))
+
         with STATE.lock:
             STATE.map_info = {
-                "width": info.width,
-                "height": info.height,
-                "resolution": info.resolution,
-                "origin": [info.origin.position.x, info.origin.position.y],
+                "width": width,
+                "height": height,
+                "resolution": resolution,
+                "origin": [x0, y0],
             }
 
     def command(self, cmd: str) -> None:
@@ -287,7 +302,7 @@ def main() -> int:
     ap.add_argument("--mock", action="store_true", help="demo data without ROS")
     ap.add_argument("--insulators-topic", default="/insulators")
     ap.add_argument("--control-topic", default="/mission/control")
-    ap.add_argument("--map-topic", default="/aruco_map")
+    ap.add_argument("--map-topic", default="/aruco_map/map")
     args = ap.parse_args()
 
     server, port = create_server(args.host, args.port, args.max_port_tries)

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Prepare Clover 5 simulation for the power-line inspection task.
 
-The script makes four changes in the Clover catkin workspace:
+The script makes five changes in the Clover catkin workspace:
 
 1. generates an extended 12 x 12 ArUco map (0.33 m markers, 0.8 m step);
-2. generates marker textures and a Gazebo world with those markers;
+2. generates marker textures, a material script and a Gazebo world with those markers;
 3. copies the LEP / insulator / plate models into Gazebo's model path;
-4. adds a forward-looking inspection camera with a proper optical TF frame.
+4. adds a forward-looking inspection camera with a proper optical TF frame;
+5. enables the ArUco map in clover.launch and points it to aruco_map.txt.
 
 Run it once after cloning the repository:
 
@@ -42,6 +43,16 @@ ARUCO_MAP_ARGS = ["0.33", "12", "12", "0.8", "0.8", "0"]
 
 TEX_MODEL_DIR = os.path.join(CLOVER_SIM, "models", "aruco_cmit_txt", "materials")
 TEX_DIR = os.path.join(TEX_MODEL_DIR, "textures")
+MATERIAL_DIR = os.path.join(TEX_MODEL_DIR, "scripts")
+MATERIAL_FILE = os.path.join(MATERIAL_DIR, "insulator_markers.material")
+
+# A marker texture must have a white quiet zone around the black marker.
+# 320 x 320 texture with a 240 x 240 marker gives the same 8:6 ratio as the
+# stock Clover aruco_cmit_txt textures (0.44 m tile for a 0.33 m marker).
+TEX_SIZE = 320
+MARKER_SIZE = 240
+TEX_PAD = (TEX_SIZE - MARKER_SIZE) // 2
+BOX_SCALE = float(TEX_SIZE) / MARKER_SIZE
 
 FWD_CAM_LINK = "front_camera_link"
 FWD_CAM_OPTICAL = "front_camera_optical"
@@ -87,20 +98,47 @@ def generate_aruco_map():
 
 
 def generate_aruco_textures():
-    print("\n=== 2. Generating ArUco textures (256x256) ===")
+    print("\n=== 2. Generating ArUco textures (%dx%d) ===" % (TEX_SIZE, TEX_SIZE))
     os.makedirs(TEX_DIR, exist_ok=True)
+    os.makedirs(MATERIAL_DIR, exist_ok=True)
     aruco_dict = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_250)
 
+    materials = []
     for i in range(144):
         if hasattr(cv2.aruco, "generateImageMarker"):
-            marker_img = cv2.aruco.generateImageMarker(aruco_dict, i, 256)
+            marker_img = cv2.aruco.generateImageMarker(aruco_dict, i, MARKER_SIZE)
         else:  # OpenCV < 4.5.4
-            marker_img = np.zeros((256, 256), dtype=np.uint8)
-            cv2.aruco.drawMarker(aruco_dict, i, 256, marker_img, 1)
-        img_path = os.path.join(TEX_DIR, "marker_%d.png" % i)
+            marker_img = np.zeros((MARKER_SIZE, MARKER_SIZE), dtype=np.uint8)
+            cv2.aruco.drawMarker(aruco_dict, i, MARKER_SIZE, marker_img, 1)
+
+        # White quiet zone: without it Gazebo renders the marker as a solid
+        # white square and aruco_detect cannot find any markers.
+        marker_img = cv2.copyMakeBorder(
+            marker_img, TEX_PAD, TEX_PAD, TEX_PAD, TEX_PAD,
+            cv2.BORDER_CONSTANT, value=255)
+
+        img_path = os.path.join(TEX_DIR, "insulator_marker_%d.png" % i)
         cv2.imwrite(img_path, marker_img)
 
-    print("[OK] Generated 144 textures in " + TEX_DIR)
+        materials.append(
+            "material insulator/marker_%d\n"
+            "{\n"
+            "    technique\n"
+            "    {\n"
+            "        pass\n"
+            "        {\n"
+            "            texture_unit\n"
+            "            {\n"
+            "                texture insulator_marker_%d.png\n"
+            "                filtering none\n"
+            "                scale 1.0 1.0\n"
+            "            }\n"
+            "        }\n"
+            "    }\n"
+            "}\n" % (i, i))
+
+    write_file(MATERIAL_FILE, "\n".join(materials))
+    print("[OK] Generated 144 textures and material script")
 
 
 def generate_world():
@@ -125,23 +163,25 @@ def generate_world():
                 m_id = int(parts[0])
                 length = float(parts[1])
                 x, y, z = float(parts[2]), float(parts[3]), float(parts[4])
+                box_size = length * BOX_SCALE
                 markers_xml += """
     <model name="aruco_%d">
       <static>true</static>
-      <pose>%f %f %f 0 0 0</pose>
+      <pose>%f %f %f 0 0 1.57079632679</pose>
       <link name="link">
         <visual name="visual">
           <geometry><box><size>%f %f 0.001</size></box></geometry>
           <material>
-            <texture>
-              <uri>model://aruco_cmit_txt/materials/textures/marker_%d.png</uri>
-              <repeat>1 1</repeat>
-            </texture>
+            <script>
+              <uri>model://aruco_cmit_txt/materials/scripts</uri>
+              <uri>model://aruco_cmit_txt/materials/textures</uri>
+              <name>insulator/marker_%d</name>
+            </script>
           </material>
         </visual>
       </link>
     </model>
-""" % (m_id, x, y, z, length, length, m_id)
+""" % (m_id, x, y, z, box_size, box_size, m_id)
                 count += 1
 
     out_world = (base_world.replace("</world>", markers_xml + "\n</world>")
@@ -257,6 +297,49 @@ def add_forward_camera_tf():
     print("[OK] static TF base_link -> %s added" % FWD_CAM_OPTICAL)
 
 
+def enable_aruco():
+    print("\n=== 7. Enabling ArUco map ===")
+    if not os.path.exists(CLOVER_LAUNCH):
+        print("[ERR] clover.launch not found: " + CLOVER_LAUNCH)
+        return
+
+    content = read_file(CLOVER_LAUNCH)
+    content = re.sub(
+        r'(<arg\s+name="aruco"\s+default=")false(")',
+        r'\1true\2', content)
+
+    include_re = re.compile(
+        r'(<include\s+file="\$\(find clover\)/launch/aruco\.launch".*?</include>)',
+        re.DOTALL)
+    match = include_re.search(content)
+    if not match:
+        print("[WARN] aruco.launch include not found; enable ArUco manually")
+        return
+
+    block = match.group(1)
+    if 'name="aruco_map"' in block:
+        block = re.sub(
+            r'(<arg\s+name="aruco_map"\s+value=")[^"]*(")',
+            r'\1true\2', block)
+    else:
+        block = block.replace(
+            "</include>",
+            '        <arg name="aruco_map" value="true"/>\n    </include>')
+
+    if 'name="map"' in block:
+        block = re.sub(
+            r'(<arg\s+name="map"\s+value=")[^"]*(")',
+            r'\1aruco_map.txt\2', block)
+    else:
+        block = block.replace(
+            "</include>",
+            '        <arg name="map" value="aruco_map.txt"/>\n    </include>')
+
+    content = content[:match.start(1)] + block + content[match.end(1):]
+    write_file(CLOVER_LAUNCH, content)
+    print("[OK] ArUco enabled, map file: " + ARUCO_MAP_NAME)
+
+
 def main():
     print("=== Clover setup: map, textures, world, models, cameras ===")
     generate_aruco_map()
@@ -265,6 +348,7 @@ def main():
     install_models()
     add_forward_camera()
     add_forward_camera_tf()
+    enable_aruco()
 
     print("\n=== DONE ===")
     print("Now run:")
