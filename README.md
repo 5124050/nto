@@ -58,7 +58,7 @@ nto/
 * Для запуска без ROS: `pip install -r insulator_vision/requirements.txt`.
 
 Официальная установка образа и DevContainer:
-<https://clover.coex.tech/ru/install.html>.
+<https://clover.klever-doc.tech/ru/simulation_vm.html>.
 
 Все команды ниже выполняются **в образе Clover** (пользователь `clover`,
 рабочее пространство `~/catkin_ws`).
